@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Một bức thư nhỏ 💌</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="description" content="Bức thư riêng tư được khóa bằng mã QR." />
+  <meta property="og:title" content="Một bức thư nhỏ 💌" />
+  <meta property="og:description" content="Bức thư riêng tư được khóa bằng mã QR." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#2d1429" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ff6b8b' d='M32 56S8 41.2 8 23.2C8 15 14.3 9 22 9c4.7 0 8.5 2.4 10 5.6C33.5 11.4 37.3 9 42 9c7.7 0 14 6 14 14.2C56 41.2 32 56 32 56z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-scene" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+    <div class="corner-glow corner-top-left"></div>
+    <div class="corner-glow corner-bottom-right"></div>
+    <svg class="moon-emblem" viewBox="0 0 120 120" fill="none">
+      <defs>
+        <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffe8bf" stop-opacity="0.55" />
+          <stop offset="55%" stop-color="#ffb3c6" stop-opacity="0.18" />
+          <stop offset="100%" stop-color="#ffb3c6" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="moonFill" x1="20%" y1="15%" x2="85%" y2="85%">
+          <stop offset="0%" stop-color="#fff8e7" />
+          <stop offset="58%" stop-color="#ffe2b3" />
+          <stop offset="100%" stop-color="#f7b9c8" />
+        </linearGradient>
+      </defs>
+      <circle cx="56" cy="58" r="50" fill="url(#moonHalo)" />
+      <path d="M68 24a34 34 0 1 0 16 62.6A28 28 0 1 1 68 24z" fill="url(#moonFill)" />
+      <path d="M88 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6z" fill="#fff3d6" opacity="0.92" />
+      <path d="M100 56l1.3 3.7 3.7 1.3-3.7 1.3L100 66l-1.3-3.7L95 61l3.7-1.3L100 56z" fill="#ffd6e2" opacity="0.88" />
+      <circle cx="80" cy="48" r="1.8" fill="#fff7e6" opacity="0.85" />
+    </svg>
+  </div>
+
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <button id="music-toggle" class="music-btn is-muted" type="button" aria-label="Bật hoặc tắt nhạc nền" title="Bật/tắt nhạc nền">
+    <span class="eq-bars" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </span>
+    <span class="music-label">Bật nhạc</span>
+  </button>
+
+  <main class="scene">
+    <!-- LOCKED SCREEN (shown when QR key is missing or invalid) -->
+    <section id="stage-locked" class="stage" aria-label="Bức thư được khóa" hidden>
+      <div class="locked-card">
+        <div class="locked-badge" aria-hidden="true">🔒</div>
+        <h1 class="locked-title">Bức thư này được khóa riêng tư</h1>
+        <p class="locked-sub">Chỉ có thể mở bức thư này khi quét đúng mã QR đã được gửi riêng.</p>
+      </div>
+    </section>
+
+    <!-- STAGE 1: ENVELOPE -->
+    <section id="stage-envelope" class="stage" aria-label="Phong thư" hidden>
+      <div class="envelope-intro">
+        <p class="eyebrow">Một bức thư nhỏ</p>
+        <h1 id="envelope-greeting" class="script-title">Gửi đến một người đặc biệt...</h1>
+      </div>
+
+      <button id="envelope-btn" class="envelope-wrap" type="button" aria-label="Mở phong thư">
+        <div class="envelope">
+          <div class="envelope-glow" aria-hidden="true"></div>
+          <div class="envelope-back"></div>
+          <div class="envelope-letter-peek">
+            <span class="peek-line peek-line-short"></span>
+            <span class="peek-line"></span>
+            <span class="peek-line"></span>
+          </div>
+          <div class="envelope-front"></div>
+          <div class="envelope-flap"></div>
+          <div class="wax-seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="heart-svg">
+              <path d="M12 20.6S3.5 15.2 3.5 8.9A4.9 4.9 0 0 1 8.4 4c1.7 0 3 .9 3.6 2.1A4 4 0 0 1 15.6 4a4.9 4.9 0 0 1 4.9 4.9c0 6.3-8.5 11.7-8.5 11.7z" fill="currentColor" />
+            </svg>
+          </div>
+        </div>
+      </button>
+
+      <p class="tap-hint">Chạm vào phong thư để mở nhé 💌</p>
+    </section>
+
+    <!-- STAGE 2: LETTER -->
+    <section id="stage-letter" class="stage" aria-label="Nội dung bức thư" hidden>
+      <article class="letter-card">
+        <div class="letter-ornament" aria-hidden="true">
+          <span></span>
+          <svg viewBox="0 0 24 24" width="18" height="18">
+            <path d="M12 20.6S3.5 15.2 3.5 8.9A4.9 4.9 0 0 1 8.4 4c1.7 0 3 .9 3.6 2.1A4 4 0 0 1 15.6 4a4.9 4.9 0 0 1 4.9 4.9c0 6.3-8.5 11.7-8.5 11.7z" fill="currentColor" />
+          </svg>
+          <span></span>
+        </div>
+
+        <h2 id="letter-salutation" class="letter-salutation">Chào bạn,</h2>
+        <div id="letter-body" class="letter-body"></div>
+        <p id="letter-closing" class="letter-closing"></p>
+        <div id="signature-wrap" class="signature-wrap">
+          <p id="letter-signature" class="letter-signature"></p>
+          <svg class="signature-flourish" viewBox="0 0 180 22" width="180" height="22" aria-hidden="true">
+            <path d="M6 15 C 46 3, 98 20, 140 8 C 155 4, 166 10, 174 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
