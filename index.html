@@ -46,12 +46,20 @@
 
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
 
-  <button id="music-toggle" class="music-btn is-muted" type="button" aria-label="Bật hoặc tắt nhạc nền" title="Bật/tắt nhạc nền">
+  <button id="music-toggle" class="music-btn is-muted" type="button" aria-label="Bật hoặc tắt nhạc Phố Không Em" title="Bật/tắt nhạc Phố Không Em">
     <span class="eq-bars" aria-hidden="true">
       <span></span><span></span><span></span>
     </span>
-    <span class="music-label">Bật nhạc</span>
+    <span class="music-label">Phố Không Em</span>
   </button>
+
+  <div id="yt-dock" class="yt-dock" aria-label="Trình phát nhạc Phố Không Em">
+    <div class="yt-dock-bar">
+      <span>Chạm để bật “Phố Không Em” 🎵</span>
+      <button id="yt-dock-close" class="yt-dock-close" type="button" aria-label="Ẩn trình phát">×</button>
+    </div>
+    <div id="yt-player"></div>
+  </div>
 
   <main class="scene">
     <!-- LOCKED SCREEN (shown when QR key is missing or invalid) -->
@@ -116,6 +124,7 @@
     </section>
   </main>
 
+  <script src="https://www.youtube.com/iframe_api" async></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -514,11 +514,10 @@
     }
   }
 
-  // ============ LUSH ROMANTIC LOVE BALLAD SYNTHESIZER (WEB AUDIO API) ============
-  class MusicBox {
-    constructor(toggleBtn) {
-      this.btn = toggleBtn;
-      this.labelEl = toggleBtn.querySelector(".music-label");
+  // ============ FALLBACK ROMANTIC BALLAD (WEB AUDIO API) ============
+  class FallbackBallad {
+    constructor(onStateChange) {
+      this.onStateChange = onStateChange || (() => {});
       this.ctx = null;
       this.master = null;
       this.reverbSend = null;
@@ -560,15 +559,10 @@
       ];
 
       this.setUi(false);
-      this.btn.addEventListener("click", () => this.toggle());
     }
 
     setUi(isPlaying) {
-      this.btn.classList.toggle("is-playing", isPlaying);
-      this.btn.classList.toggle("is-muted", !isPlaying);
-      if (this.labelEl) {
-        this.labelEl.textContent = isPlaying ? "Đang phát" : "Bật nhạc";
-      }
+      this.onStateChange(isPlaying);
     }
 
     initContext() {
@@ -811,10 +805,226 @@
     }
   }
 
+  // ============ "PHỐ KHÔNG EM" — THÁI ĐINH (YOUTUBE IFRAME API) ============
+  class SongPlayer {
+    constructor(toggleBtn, dockEl, dockCloseBtn) {
+      this.btn = toggleBtn;
+      this.labelEl = toggleBtn.querySelector(".music-label");
+      this.dockEl = dockEl;
+      this.videoId = "i_hdxA_SSyo";
+      this.player = null;
+      this.ytReady = false;
+      this.ytErrored = false;
+      this.wantPlay = false;
+      this.pendingPlay = false;
+      this.isPlaying = false;
+      this.usingFallback = false;
+      this.dockTimer = null;
+      this.apiTimeout = null;
+
+      this.fallback = new FallbackBallad((playing) => {
+        if (this.usingFallback) {
+          this.setUi(playing, "Phố Không Em");
+        }
+      });
+
+      this.setUi(false, "Phố Không Em");
+      this.btn.addEventListener("click", () => this.toggle());
+      if (dockCloseBtn && this.dockEl) {
+        dockCloseBtn.addEventListener("click", () => {
+          this.dockEl.classList.remove("is-visible");
+        });
+      }
+
+      this.initYouTube();
+    }
+
+    setUi(playing, label) {
+      this.isPlaying = playing;
+      this.btn.classList.toggle("is-playing", playing);
+      this.btn.classList.toggle("is-muted", !playing);
+      if (this.labelEl) {
+        this.labelEl.textContent = label || "Phố Không Em";
+      }
+    }
+
+    clearTimers() {
+      if (this.dockTimer) {
+        window.clearTimeout(this.dockTimer);
+        this.dockTimer = null;
+      }
+      if (this.apiTimeout) {
+        window.clearTimeout(this.apiTimeout);
+        this.apiTimeout = null;
+      }
+    }
+
+    initYouTube() {
+      const mount = () => {
+        if (this.player || !window.YT || !window.YT.Player) return;
+        try {
+          this.player = new window.YT.Player("yt-player", {
+            width: "220",
+            height: "124",
+            videoId: this.videoId,
+            playerVars: {
+              autoplay: 0,
+              controls: 1,
+              disablekb: 1,
+              fs: 0,
+              iv_load_policy: 3,
+              loop: 1,
+              modestbranding: 1,
+              playlist: this.videoId,
+              playsinline: 1,
+              rel: 0,
+              origin: window.location.origin,
+            },
+            events: {
+              onReady: () => {
+                this.ytReady = true;
+                if (this.apiTimeout) {
+                  window.clearTimeout(this.apiTimeout);
+                  this.apiTimeout = null;
+                }
+                if (this.pendingPlay && this.wantPlay && !this.usingFallback) {
+                  this.pendingPlay = false;
+                  this.playYouTube();
+                }
+              },
+              onStateChange: (e) => {
+                if (!window.YT || !window.YT.PlayerState) return;
+                const st = e.data;
+                if (st === window.YT.PlayerState.PLAYING) {
+                  this.usingFallback = false;
+                  this.fallback.stop();
+                  this.setUi(true, "Phố Không Em");
+                  if (this.dockTimer) {
+                    window.clearTimeout(this.dockTimer);
+                    this.dockTimer = null;
+                  }
+                  if (this.dockEl) this.dockEl.classList.remove("is-visible");
+                } else if (st === window.YT.PlayerState.PAUSED) {
+                  if (!this.usingFallback) {
+                    this.setUi(false, "Phố Không Em");
+                  }
+                } else if (st === window.YT.PlayerState.ENDED) {
+                  if (this.wantPlay && this.player && this.player.playVideo) {
+                    this.player.playVideo();
+                  }
+                }
+              },
+              onError: () => {
+                this.ytErrored = true;
+                this.pendingPlay = false;
+                if (this.dockEl) this.dockEl.classList.remove("is-visible");
+                if (this.wantPlay) {
+                  this.startFallback();
+                }
+              },
+            },
+          });
+        } catch (_err) {
+          this.ytErrored = true;
+        }
+      };
+
+      if (window.YT && window.YT.Player) {
+        mount();
+      } else {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prev === "function") prev();
+          mount();
+        };
+      }
+    }
+
+    startFallback() {
+      this.usingFallback = true;
+      this.fallback.start();
+    }
+
+    playYouTube() {
+      if (!this.player || !this.ytReady || this.ytErrored) return;
+      try {
+        if (this.player.unMute) this.player.unMute();
+        if (this.player.setVolume) this.player.setVolume(80);
+        if (this.player.playVideo) this.player.playVideo();
+        this.setUi(true, "Phố Không Em");
+
+        if (this.dockTimer) window.clearTimeout(this.dockTimer);
+        this.dockTimer = window.setTimeout(() => {
+          if (!this.wantPlay || this.usingFallback || !this.player || !this.player.getPlayerState) {
+            return;
+          }
+          const st = this.player.getPlayerState();
+          // If still not PLAYING (1) or BUFFERING (3), show compact 1-tap mini player
+          if (st !== 1 && st !== 3 && this.dockEl) {
+            this.dockEl.classList.add("is-visible");
+            this.setUi(false, "Phố Không Em");
+          }
+        }, 2600);
+      } catch (_err) {
+        if (this.dockEl) this.dockEl.classList.add("is-visible");
+      }
+    }
+
+    start() {
+      this.wantPlay = true;
+      if (this.ytErrored) {
+        this.startFallback();
+        return;
+      }
+      if (this.ytReady && this.player) {
+        this.playYouTube();
+        return;
+      }
+      this.pendingPlay = true;
+      this.setUi(true, "Phố Không Em");
+      if (this.apiTimeout) window.clearTimeout(this.apiTimeout);
+      this.apiTimeout = window.setTimeout(() => {
+        if (this.wantPlay && !this.ytReady) {
+          this.pendingPlay = false;
+          this.startFallback();
+        }
+      }, 4000);
+    }
+
+    stop() {
+      this.wantPlay = false;
+      this.pendingPlay = false;
+      this.clearTimers();
+      if (this.dockEl) this.dockEl.classList.remove("is-visible");
+      if (this.ytReady && this.player && this.player.pauseVideo) {
+        try {
+          this.player.pauseVideo();
+        } catch (_err) {
+          // Ignore safely
+        }
+      }
+      this.fallback.stop();
+      this.usingFallback = false;
+      this.setUi(false, "Phố Không Em");
+    }
+
+    toggle() {
+      if (this.isPlaying || this.wantPlay) {
+        this.stop();
+      } else {
+        this.start();
+      }
+    }
+  }
+
   // ============ MAIN APP ============
   async function init() {
     const canvas = new RomanticCanvas(document.getElementById("bgCanvas"));
-    const music = new MusicBox(document.getElementById("music-toggle"));
+    const music = new SongPlayer(
+      document.getElementById("music-toggle"),
+      document.getElementById("yt-dock"),
+      document.getElementById("yt-dock-close")
+    );
 
     const lockedStage = document.getElementById("stage-locked");
     const envelopeStage = document.getElementById("stage-envelope");
